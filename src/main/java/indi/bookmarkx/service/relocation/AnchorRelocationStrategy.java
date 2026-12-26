@@ -23,16 +23,11 @@ public final class AnchorRelocationStrategy implements BookmarkRelocationStrateg
         if (anchor.length() < 16) {
             return Optional.empty();
         }
-        Optional<RelocationResult> exact = findUniqueLine(context.getCurrentLines(), anchor, false);
-        if (exact.isPresent()) {
-            return exact;
-        }
         // A previously wrapped method signature may now occupy a single line.
-        if (anchor.length() >= 32 && (anchor.endsWith(",") || anchor.endsWith("("))
-                && anchor.matches("(public|protected|private)\\s+.*\\(.*")) {
-            return findUniqueLine(context.getCurrentLines(), anchor, true);
-        }
-        return Optional.empty();
+        // Count both forms together so an exact match cannot hide another candidate.
+        boolean prefix = anchor.length() >= 32 && (anchor.endsWith(",") || anchor.endsWith("("))
+                && anchor.matches("(public|protected|private)\\s+.*\\(.*");
+        return findUniqueLine(context.getCurrentLines(), anchor, prefix);
     }
 
     private Optional<RelocationResult> findUniqueLine(List<String> lines, String anchor, boolean prefix) {

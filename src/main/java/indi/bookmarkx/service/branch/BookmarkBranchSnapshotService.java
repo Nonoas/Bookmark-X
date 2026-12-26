@@ -13,6 +13,7 @@ import com.intellij.openapi.wm.ToolWindowId;
 import com.intellij.util.Alarm;
 import indi.bookmarkx.BookmarksManager;
 import indi.bookmarkx.model.po.BookmarkPO;
+import indi.bookmarkx.service.relocation.BookmarkSnapshotStore;
 import indi.bookmarkx.utils.PersistenceUtil;
 import org.apache.commons.lang3.StringUtils;
 
@@ -143,6 +144,7 @@ public final class BookmarkBranchSnapshotService {
         if (updateActiveBranch) {
             snapshot.ifPresent(ignored -> branchState.setActiveBranch(context));
         }
+        snapshot.ifPresent(ignored -> BookmarkSnapshotStore.getInstance(project).scheduleCleanup());
         return snapshot;
     }
 
@@ -151,7 +153,9 @@ public final class BookmarkBranchSnapshotService {
             return;
         }
         try {
-            snapshotPruner.pruneDeletedBranches();
+            if (snapshotPruner.pruneDeletedBranches() > 0) {
+                BookmarkSnapshotStore.getInstance(project).scheduleCleanup();
+            }
         } catch (Exception e) {
             LOG.debug("Failed to prune deleted branch snapshots", e);
         }

@@ -69,6 +69,29 @@ public final class BookmarkBranchSnapshotStore {
         return snapshots;
     }
 
+    /** Returns no result when a snapshot cannot be read, so content cleanup can fail safely. */
+    public static Optional<List<BookmarkPO>> readSnapshotRoots(File systemDirectory, String projectHash) {
+        BookmarkBranchSnapshotStore store = new BookmarkBranchSnapshotStore(
+                new File(systemDirectory, "bookmark-x/branch-snapshots"), projectHash);
+        File projectDirectory = store.projectDir();
+        if (!projectDirectory.exists()) {
+            return Optional.of(List.of());
+        }
+        File[] files = projectDirectory.listFiles((dir, name) -> name.endsWith(".json.gz"));
+        if (files == null) {
+            return Optional.empty();
+        }
+        List<BookmarkPO> roots = new ArrayList<>();
+        for (File file : files) {
+            Optional<BranchBookmarkSnapshot> snapshot = store.readSnapshotFile(file);
+            if (snapshot.isEmpty()) {
+                return Optional.empty();
+            }
+            roots.add(snapshot.get().getRoot());
+        }
+        return Optional.of(roots);
+    }
+
     public boolean delete(String branchKey) {
         if (StringUtils.isBlank(branchKey)) {
             return false;
