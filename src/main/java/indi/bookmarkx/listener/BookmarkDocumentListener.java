@@ -3,10 +3,10 @@ package indi.bookmarkx.listener;
 import com.intellij.openapi.diagnostic.Logger;
 import com.intellij.openapi.editor.Document;
 import com.intellij.openapi.editor.Editor;
+import com.intellij.openapi.editor.EditorFactory;
 import com.intellij.openapi.editor.RangeMarker;
 import com.intellij.openapi.editor.event.DocumentEvent;
 import com.intellij.openapi.editor.event.DocumentListener;
-import com.intellij.openapi.editor.impl.EditorFactoryImpl;
 import com.intellij.openapi.fileEditor.FileDocumentManager;
 import com.intellij.openapi.fileEditor.OpenFileDescriptor;
 import com.intellij.openapi.project.Project;
@@ -66,6 +66,7 @@ public class BookmarkDocumentListener implements DocumentListener {
         BookmarkArrayListTable bookmarkArrayListTable = BookmarkArrayListTable.getInstance(project);
         BookmarksManager bookmarksManager = BookmarksManager.getInstance(project);
         List<BookmarkNodeModel> removeList = new ArrayList<>();
+        boolean linesChanged = false;
         Document document;
         for (BookmarkNodeModel node : indexList) {
             if (node == null) {
@@ -80,15 +81,21 @@ public class BookmarkDocumentListener implements DocumentListener {
             } else {
                 document = rangeMarker.getDocument();
                 int line = document.getLineNumber(rangeMarker.getStartOffset());
-                node.setLine(line);
+                if (node.getLine() != line) {
+                    node.setLine(line);
+                    linesChanged = true;
+                }
             }
         }
         removeList.forEach(bookmarkArrayListTable::delete);
+        if (linesChanged) {
+            project.getMessageBus().syncPublisher(BookmarkListener.TOPIC).bookmarkLinesChanged();
+        }
         bookmarksManager.persistentSave();
     }
 
     private Editor getEditor(Document document) {
-        Editor[] editors = EditorFactoryImpl.getInstance().getEditors(document);
+        Editor[] editors = EditorFactory.getInstance().getEditors(document);
         if (editors.length >= 1) {
             return editors[0];
         }

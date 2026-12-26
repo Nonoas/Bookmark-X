@@ -17,6 +17,7 @@ import indi.bookmarkx.model.AbstractTreeNodeModel;
 import indi.bookmarkx.model.BookmarkNodeModel;
 import indi.bookmarkx.model.GroupNodeModel;
 import indi.bookmarkx.persistence.MySettings;
+import indi.bookmarkx.ui.chain.BookmarkChainEditorFile;
 import indi.bookmarkx.ui.dialog.BookmarkCreatorDialog;
 import indi.bookmarkx.ui.dialog.LineAdjustDialog;
 import indi.bookmarkx.ui.panel.BookmarkTipPanel;
@@ -197,14 +198,24 @@ public class BookmarkTree extends Tree implements BookmarkListener {
         JBMenuItem imEdit = new JBMenuItem(I18N.get("bookmark.edit"));
         JBMenuItem imDel = new JBMenuItem(I18N.get("bookmark.delete"));
         JBMenuItem imAddGroup = new JBMenuItem(I18N.get("bookmark.addGroup"));
-        // TODO 需要添加可以将某个，目录拉出全局显示标签的按钮
+        JBMenuItem viewChain = new JBMenuItem(I18N.get("bookmark.chain.open"));
         popupMenu.add(imEdit);
         popupMenu.add(imDel);
         popupMenu.add(imAddGroup);
+        popupMenu.add(viewChain);
 
         JBPopupMenu popupMenuRoot = new JBPopupMenu();
         JBMenuItem imAddGroupRoot = new JBMenuItem(I18N.get("bookmark.addGroup"));
         popupMenuRoot.add(imAddGroupRoot);
+        JBMenuItem viewRootChain = new JBMenuItem(I18N.get("bookmark.chain.open"));
+        popupMenuRoot.add(viewRootChain);
+        ActionListener openChain = e -> {
+            if (getSelectionCount() == 1 && getLastSelectedPathComponent() instanceof BookmarkTreeNode group && group.isGroup()) {
+                BookmarkChainEditorFile.open(project, group);
+            }
+        };
+        viewChain.addActionListener(openChain);
+        viewRootChain.addActionListener(openChain);
 
         imEdit.addActionListener(e -> {
             TreePath path = getSelectionPath();
@@ -295,8 +306,10 @@ public class BookmarkTree extends Tree implements BookmarkListener {
                 }
 
                 if (0 == row) {
+                    viewRootChain.setVisible(getSelectionCount() == 1);
                     popupMenuRoot.show(BookmarkTree.this, e.getX() + 16, e.getY());
                 } else if (row < getRowCount()) {
+                    viewChain.setVisible(getSelectionCount() == 1 && getNodeForRow(row).isGroup());
                     popupMenu.show(BookmarkTree.this, e.getX() + 16, e.getY());
                 }
             }
@@ -400,8 +413,8 @@ public class BookmarkTree extends Tree implements BookmarkListener {
             BookmarksManager.getInstance(project).removeBookRemark((BookmarkNodeModel) node.getUserObject());
             return;
         }
-        int childCount = node.getChildCount();
-        for (int i = 0; i < childCount; i++) {
+        // Removing a child synchronously changes the remaining indices.
+        for (int i = node.getChildCount() - 1; i >= 0; i--) {
             remove((BookmarkTreeNode) node.getChildAt(i));
         }
         // 删除完所有书签节点之后，删除分组节点
@@ -639,6 +652,8 @@ public class BookmarkTree extends Tree implements BookmarkListener {
     @Override
     public void bookmarkChanged(@NotNull AbstractTreeNodeModel model) {
         if (model.isGroup()) {
+            getGroupNodes().stream().filter(node -> node.getUserObject() == model)
+                    .findFirst().ifPresent(this.model::nodeChanged);
             return;
         }
         BookmarkNodeModel bookmarkNodeModel = (BookmarkNodeModel) model;

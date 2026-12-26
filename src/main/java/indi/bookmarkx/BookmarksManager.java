@@ -33,6 +33,7 @@ import indi.bookmarkx.persistence.MyPersistent;
 import indi.bookmarkx.persistence.MySettings;
 import indi.bookmarkx.service.branch.BookmarkBranchSnapshotService;
 import indi.bookmarkx.service.relocation.BookmarkRelocationService;
+import indi.bookmarkx.service.relocation.BookmarkSnapshotStore;
 import indi.bookmarkx.ui.dialog.BookmarkCreatorDialog;
 import indi.bookmarkx.ui.painter.LineEndPainter;
 import indi.bookmarkx.ui.panel.BookmarksManagePanel;
@@ -216,6 +217,7 @@ public final class BookmarksManager {
      */
     public void persistentSave() {
         PersistenceUtil.persistentSave(project, toolWindowRootPanel.tree());
+        BookmarkSnapshotStore.getInstance(project).scheduleCleanup(MyPersistent.getInstance(project).getState());
         BookmarkBranchSnapshotService.getInstance(project).scheduleCurrentSnapshotSave();
     }
 
@@ -424,6 +426,7 @@ public final class BookmarksManager {
             bookmarksManager.registerFileGutterIconListener();
             bookmarksManager.getToolWindowRootPanel().reInit(treeModel, project);
             bookmarksManager.createOpenFileLineMarkers();
+            BookmarkSnapshotStore.getInstance(project).scheduleCleanup(MyPersistent.getInstance(project).getState());
             if (checkRelocation) {
                 BookmarkRelocationService.getInstance(project).checkBookmarksAsync();
             }
