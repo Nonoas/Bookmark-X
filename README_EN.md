@@ -48,6 +48,7 @@
 Bookmark-X is an IntelliJ plugin with the following features:
 
 - Grouped bookmark management for quick code navigation
+- Right-click a group and choose **View Bookmark Flow** to explore nested groups in an editor tab and jump to code with one click
 - Support for line number modification and drag-and-drop GutterIcon navigation
 - Export bookmarks with directory and filename selection
 

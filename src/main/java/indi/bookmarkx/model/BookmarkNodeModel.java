@@ -15,6 +15,7 @@ import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.reference.SoftReference;
 import indi.bookmarkx.BookmarksManager;
 import indi.bookmarkx.common.Constants;
+import indi.bookmarkx.listener.BookmarkListener;
 import indi.bookmarkx.ui.MyGutterIconRenderer;
 import org.jetbrains.annotations.Nullable;
 
@@ -298,6 +299,7 @@ public class BookmarkNodeModel extends AbstractTreeNodeModel {
         );
         this.release();
         this.createLineMarker();
+        oldDescriptor.getProject().getMessageBus().syncPublisher(BookmarkListener.TOPIC).bookmarkLinesChanged();
         if (doPersistentSave) {
             BookmarksManager.getInstance(oldDescriptor.getProject()).persistentSave();
         }

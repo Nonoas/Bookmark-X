@@ -22,6 +22,10 @@ public interface BookmarkListener {
     default void bookmarkChanged(@NotNull AbstractTreeNodeModel model) {
     }
 
+    /** Line labels changed without moving or re-indexing any tree nodes. */
+    default void bookmarkLinesChanged() {
+    }
+
     default void bookmarksOrderChanged() {
     }
 }
