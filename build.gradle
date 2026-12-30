@@ -57,6 +57,11 @@ patchPluginXml {
     """
 }
 
+downloadZipSigner {
+    // 固定版本，避免通过 GitHub latest 重定向解析版本号。
+    version = '0.1.45'
+}
+
 publishPlugin {
     token = System.getenv('JETBRAINS_PUBLISH_TOKEN')
     channels = ['default']
